@@ -215,3 +215,22 @@
   addEventListener('resize', () => { refit(); tick(); tilt(); });
   refit(); move(); tilt(); paint(1000);
 }
+
+// ---------- Visit counter: one visit per browser session, no visitor data kept ----------
+{
+  const box = document.getElementById('visits'), KEY = 'visit-counted';
+  let seen = false;
+  try { seen = !!sessionStorage.getItem(KEY); } catch {}
+  const fresh = !seen && /(^|\.)rehanrashed\.space$/.test(location.hostname);      // test copies only read the number
+  fetch('https://fiekzljqfkxtjyfpdtvs.supabase.co/rest/v1/rpc/visit', {
+    method: 'POST',
+    headers: { apikey: 'sb_publishable_sshUK5ZHzcduQG74rBrt0Q_gPkmqy_c', 'Content-Type': 'application/json' },      // public key, safe to show
+    body: JSON.stringify({ fresh })
+  }).then(r => r.ok ? r.json() : Promise.reject()).then(n => {
+    if (fresh) try { sessionStorage.setItem(KEY, '1'); } catch {}
+    if (!(n > 0)) return;
+    box.children[0].textContent = n.toLocaleString('en');
+    box.children[1].textContent = n === 1 ? 'visit to this website' : 'visits to this website';
+    box.hidden = false;
+  }).catch(() => {});      // if the counter cannot be reached, the line stays hidden
+}
