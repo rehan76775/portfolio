@@ -13,17 +13,8 @@ a{color:inherit;text-underline-offset:.2em}ul,ol{list-style:none;margin:0;paddin
 .sub{margin:clamp(44px,6vw,76px) 0 18px;font-size:clamp(24px,3vw,32px)}
 .glass{background:#ffffff14;border-radius:24px;box-shadow:inset 0 1px 0 #ffffff40,inset 0 0 0 1px #ffffff1f}
 
-/* Animated gradient sky: big soft blobs, moved with transforms only */
-.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#07272d}
-.sky i{position:absolute;width:170vmax;height:170vmax;left:calc(50vw - 85vmax);top:calc(50vh - 85vmax);opacity:0;transition:opacity 1.3s}.sky i.on{opacity:1}
-.sky i::before,.sky i::after{content:"";position:absolute;inset:0;animation:drift 22s infinite alternate ease-in-out}
-.sky i::after{animation:drift2 27s infinite alternate ease-in-out}
-.m1{background:linear-gradient(130deg,#042026,#0b4a50)}.m1::before{background:radial-gradient(circle at 34% 36%,#138b86cc,#138b8600 36%),radial-gradient(circle at 72% 68%,#b52d5599,#b52d5500 32%)}.m1::after{background:radial-gradient(circle at 66% 30%,#0e6d9caa,#0e6d9c00 34%),radial-gradient(circle at 32% 72%,#b9782b77,#b9782b00 28%)}
-.m2{background:linear-gradient(130deg,#3a0a20,#0c3a48)}.m2::before{background:radial-gradient(circle at 32% 34%,#c02a5acc,#c02a5a00 36%),radial-gradient(circle at 70% 66%,#0f7f86bb,#0f7f8600 36%)}.m2::after{background:radial-gradient(circle at 68% 32%,#a85a1c99,#a85a1c00 32%)}
-.m3{background:linear-gradient(130deg,#0a2f4a,#3f1230)}.m3::before{background:radial-gradient(circle at 36% 38%,#1670a8bb,#1670a800 36%),radial-gradient(circle at 68% 64%,#c23a4ebb,#c23a4e00 35%)}.m3::after{background:radial-gradient(circle at 62% 32%,#13877799,#13877700 32%),radial-gradient(circle at 34% 70%,#b0702099,#b0702000 28%)}
-.m4{background:linear-gradient(130deg,#3b1a08,#07343a)}.m4::before{background:radial-gradient(circle at 34% 34%,#b8641fbb,#b8641f00 36%),radial-gradient(circle at 68% 68%,#12857fcc,#12857f00 36%)}.m4::after{background:radial-gradient(circle at 70% 34%,#b32a5a99,#b32a5a00 32%)}
-@keyframes drift{from{transform:translate(-9%,-6%) rotate(0)}to{transform:translate(10%,8%) rotate(24deg)}}
-@keyframes drift2{from{transform:translate(9%,8%) rotate(0) scale(1)}to{transform:translate(-10%,-7%) rotate(-28deg) scale(1.15)}}
+/* Animated gradient sky: one tiny canvas stretched over the screen, so phones need almost no memory for it */
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block;opacity:1;background:#07272d}
 @keyframes slide{from{background-position:0 50%}to{background-position:100% 50%}}
 
 header{position:fixed;inset:0 0 auto;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px max(5vw,18px);background:#05202670;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -34,10 +25,10 @@ nav a:hover{text-decoration:underline}.cta{color:var(--mint)}
 /* Scroll story */
 .story{height:480vh;position:relative}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .5s}
-.gl canvas{opacity:1}.gl .still{display:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .5s}
+.gl #scene{opacity:1}.gl .still{display:none}
 .still{position:absolute;right:7vw;bottom:4vh;height:78vh;aspect-ratio:1;border-radius:50%;background:var(--agar);overflow:hidden}
-.still img{height:98%;margin:2% auto 0}
+.still{scale:var(--z,1)}.still img{height:98%;margin:2% auto 0}
 .cap{position:absolute;left:max(5vw,18px);top:50%;transform:translateY(-50%);width:min(430px,38vw);z-index:2}
 .cap p{font-size:19px}.cap[inert]{visibility:hidden}
 .close,.wide{opacity:0}
@@ -149,10 +140,17 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}
   #research{margin-top:0}.story{height:auto}.stage{position:relative;height:auto;min-height:100svh;padding-top:100svh}
-  canvas{height:100svh}.hero{top:50svh}.close,.wide{position:static;transform:none;opacity:1;width:auto;background:none;padding:24px max(5vw,18px)}.hint{display:none}
+  #scene{height:100svh}.hero{top:50svh}.close,.wide{position:static;transform:none;opacity:1;width:auto;background:none;padding:24px max(5vw,18px)}.hint{display:none}
 }
 
 @media(max-width:640px){.head .turn{display:none}}
 
 .brand{white-space:nowrap}
 @media(max-width:640px){.brand{font-size:clamp(14px,4.4vw,18px)}nav{gap:12px}}
+
+@media(pointer:coarse){
+  header{-webkit-backdrop-filter:none;backdrop-filter:none;background:#05222af0}
+  .card,.bar,figure::before,.close{animation:none}
+  .frame{box-shadow:none}
+}
+#gallery,#projects,#experience,#moments{content-visibility:auto;contain-intrinsic-size:auto 900px}

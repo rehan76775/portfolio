@@ -14,9 +14,22 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = t => t * t * (3 - 2 * t);
 const rand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
 
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
-catch (e) { renderer = null; }     // no WebGL: the still photo stays
+// Phones have little memory: smaller photo, fewer pixels, simpler materials
+const phone = Math.min(screen.width, screen.height) < 820 && matchMedia('(pointer: coarse)').matches;
+
+// Safety net: if the last visit crashed while 3D was starting, use the light version for a day
+const KEY = 'scene-start';
+const mark = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} };
+let crashed = false;
+try { crashed = Date.now() - (+localStorage.getItem(KEY) || 0) < 864e5; } catch (e) {}
+
+let renderer = null;
+if (!crashed) {
+  mark(Date.now());
+  addEventListener('pagehide', () => mark(0));
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: phone ? 'low-power' : 'default' }); }
+  catch (e) { mark(0); }           // no WebGL: the still photo stays
+}
 
 if (renderer) start();
 
@@ -34,7 +47,7 @@ function start() {
   sun.position.set(-5, 8, 9);
   scene.add(sun);
 
-  const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: .32, clearcoat: .7, clearcoatRoughness: .25, ...o });
+  const mat = (color, o = {}) => phone ? new THREE.MeshStandardMaterial({ color, roughness: .3, ...o }) : new THREE.MeshPhysicalMaterial({ color, roughness: .32, clearcoat: .7, clearcoatRoughness: .25, ...o });
 
   // ---------- Dish ----------
   const dish = new THREE.Group();
@@ -117,7 +130,7 @@ function start() {
   };
   [MINT, PINK].forEach((color, side) => {
     const curve = new THREE.CatmullRomCurve3(Array.from({ length: N }, (_, i) => point(i, side)));
-    spin.add(new THREE.Mesh(new THREE.TubeGeometry(curve, N * 5, .17, 10), mat(color)));
+    spin.add(new THREE.Mesh(new THREE.TubeGeometry(curve, N * (phone ? 3 : 5), .17, phone ? 8 : 10), mat(color)));
   });
   const rung = new THREE.InstancedMesh(new THREE.CylinderGeometry(.085, .085, 1, 8), mat(0xffffff), N * 2);
   const up = new THREE.Vector3(0, 1, 0), pairs = [[0xf0d9a0, 0x58b3c4], [0xff8ea0, 0xe9fff8]];
@@ -183,7 +196,7 @@ function start() {
 
   function size() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.6 : 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     const tall = w < 821 || w / h <= 1;
@@ -238,14 +251,16 @@ function start() {
   const wake = () => { if (!calm && !running && visible) { running = true; requestAnimationFrame(loop); } };
 
   // Load the photo, then swap the still picture for the live scene
-  fetch('img/hero.webp').then(r => r.blob()).then(b => {
+  fetch(phone ? 'img/hero-phone.webp' : 'img/hero.webp').then(r => r.blob()).then(b => {
     const url = URL.createObjectURL(b);
     new THREE.TextureLoader().load(url, tex => {
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = phone ? 4 : 16;
       person.material.map = tex; person.material.needsUpdate = true;
       URL.revokeObjectURL(url);
       size(); readScroll(); along(progress); at.copy(goal);
       document.documentElement.classList.add('gl');
+      setTimeout(() => mark(0), 12000);            // still running after 12 s: all is well
+      canvas.addEventListener('webglcontextlost', () => { document.documentElement.classList.remove('gl'); visible = false; });
       new ResizeObserver(size).observe(canvas);
       addEventListener('scroll', readScroll, { passive: true });
       new IntersectionObserver(es => { visible = es[0].isIntersecting; wake(); }).observe(story);
