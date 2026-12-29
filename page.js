@@ -76,7 +76,7 @@
     .map(s => `<li>${s}</li>`).join('');
 
   el('jobs').innerHTML = [
-    ['Now', 'Chief Research Officer', 'INNOVAC Biotechnologies'],
+    ['Since June 2026', 'Chief Research Officer', 'INNOVAC Biotechnologies'],
     ['3 years', 'Researcher', 'Molecular Biology and Vaccine Design Lab (Lab 330), The University of Lahore'],
     ['1 year', 'Researcher', 'UOL Biogas Plant, The University of Lahore'],
     ['Leadership', 'President', 'Society of Life Sciences, The University of Lahore'],
@@ -183,6 +183,7 @@
     const z = s < 1 ? 1 + s * .7 : s < 2 ? 1.7 - (s - 1) * 1.05 : .65 + (s - 2) * .6;
     pose.style.setProperty('--z', z.toFixed(3));
     pose.style.opacity = clamp((2.9 - s) * 3);
+    document.querySelector('.hint').style.opacity = clamp(1 - s * 5);
     caps.forEach((c, i) => { const o = clamp(1.9 - Math.abs(s - i) * 4.2); c.style.opacity = o; c.inert = o < .05; });
   }
 

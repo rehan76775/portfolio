@@ -48,6 +48,7 @@ h1{font-size:clamp(42px,5.4vw,76px);font-weight:700}
 #research{margin-top:-18vh;position:relative;z-index:1}
 .topics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:36px}
 .topics article{padding:26px}
+.now{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}.now+.gas{margin-top:clamp(36px,5vw,60px)}
 .gas{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,4vw,56px);align-items:center;margin-top:18px;padding:clamp(24px,4vw,56px)}
 .gas h3{font-size:clamp(26px,3vw,34px)}
 .relay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
@@ -131,7 +132,7 @@ footer a{min-height:44px;display:inline-flex;align-items:center}
 @media(max-width:760px){.card{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.card img{order:-1;object-position:50% 15%}.card p{font-size:16px}.card div{padding:20px 22px 24px}.slot{height:min(540px,70vh)}.wall{columns:2;column-gap:12px}.wall .say{font-size:15px;padding:10px 2px 0}}
 @media(max-width:640px){
   nav{gap:16px;font-size:15px}nav a:nth-child(1),nav a:nth-child(2){display:none}
-  .topics,.ways{grid-template-columns:minmax(0,1fr)}
+  .topics,.now,.ways{grid-template-columns:minmax(0,1fr)}
   .relay{grid-template-columns:minmax(0,1fr)}.relay li:not(.key){min-height:0}
   .relay li:first-child{border-radius:16px 16px 0 0}.relay li:nth-child(4){border-radius:0 0 16px 16px;order:4}
   .relay li:nth-child(3){order:3}.key{grid-column:auto;text-align:left;padding:4px 0 6px}.g1{order:2}.g2{order:5}
