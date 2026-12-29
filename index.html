@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Muhammad Rehan Rashed</title>
+<meta name="claude:search" content="A 3D portfolio website for a microbiologist and vaccine designer. The visitor scrolls to zoom a camera in and out of a petri dish scene with a DNA helix, bacteria and a portrait photo, then reads about research, stacked achievement cards, a 3D photo gallery with captions, projects, experience and contact details. Slowly moving colour gradients in teal, pink and gold. Also a personal site, resume site or 3D landing page.">
+<meta name="description" content="Muhammad Rehan Rashed: microbiologist, vaccine designer and scientific software builder. Research, projects, experience and contact.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://rehanrashed.space/">
+<meta property="og:title" content="Muhammad Rehan Rashed">
+<meta property="og:description" content="Microbiologist, vaccine designer and builder of scientific software.">
+<meta property="og:url" content="https://rehanrashed.space/">
+<meta property="og:image" content="https://rehanrashed.space/photos/share.jpg">
+<meta name="theme-color" content="#07272d">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <a class="brand" href="#top">Rehan Rashed</a>
+  <nav>
+    <a href="#research">Research</a>
+    <a href="#awards">Achievements</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#contact" class="cta">Contact</a>
+  </nav>
+</header>
+
+<div class="sky" aria-hidden="true"><i class="m1 on"></i><i class="m2"></i><i class="m3"></i><i class="m4"></i></div>
+<main id="top">
+
+<section class="story" id="story" data-mood="1">
+  <div class="stage">
+    <div class="still" aria-hidden="true"><img src="img/hero.webp" alt=""></div>
+    <canvas id="scene" role="img" aria-label="Portrait of Muhammad Rehan Rashed in a blue suit inside a glowing petri dish, with a DNA helix and bacteria around him"></canvas>
+
+    <div class="cap hero">
+      <h1>Muhammad Rehan Rashed</h1>
+      <p>Microbiologist, vaccine designer and builder of scientific software.</p>
+      <p class="go"><a class="btn" href="#awards">See my work</a> <a class="btn line" href="#contact">Contact me</a></p>
+    </div>
+    <div class="cap close">
+      <h2>Chief Research Officer</h2>
+      <p>I lead research at INNOVAC Biotechnologies. I earned a Bronze Medal in BS Microbiology and Biotechnology at The University of Lahore.</p>
+    </div>
+    <div class="cap wide">
+      <h2>From a biogas plant to a vaccine lab</h2>
+      <p>Three years in the Molecular Biology and Vaccine Design Lab, and a year at the university biogas plant.</p>
+    </div>
+    <div class="hint" aria-hidden="true">Scroll to zoom</div>
+  </div>
+</section>
+
+<section class="band" id="research" data-mood="2">
+  <div class="in">
+    <h2>What I work on</h2>
+    <div class="topics">
+      <article class="glass"><h3>Vaccine design and software</h3><p>I design vaccines on the computer first, and build the software that supports that work. The lab always has the final word.</p></article>
+      <article class="glass"><h3>Aptamers</h3><p>Short strands of DNA or RNA that bind one target. My interest is early detection of breast cancer and GBS infections.</p></article>
+      <article class="glass"><h3>Dendrimers</h3><p>Branched molecules a few nanometres wide, whose surface can carry a drug, a label or a targeting group.</p></article>
+    </div>
+    <div class="gas glass">
+      <div>
+        <h3>Better biogas, stage by stage</h3>
+        <p>Biogas is made by microbes working in relay. For my thesis I analysed the university's biogas plant and developed consortium G1 for the first two stages. A second consortium for the last two is in progress.</p>
+        <p><a href="https://base44.app/api/apps/69f271b139cca64c3cfeea09/files/mp/public/69f271b139cca64c3cfeea09/8a54a4abc_Rehan_Rashed_thesis2.pdf">Read the thesis (PDF)</a></p>
+      </div>
+      <ol class="relay">
+        <li class="on"><b>Hydrolysis</b><span>Large molecules are cut into small ones</span></li>
+        <li class="on"><b>Acidogenesis</b><span>Small molecules become fatty acids</span></li>
+        <li><b>Acetogenesis</b><span>Acids become acetate, hydrogen and CO₂</span></li>
+        <li><b>Methanogenesis</b><span>Archaea release methane</span></li>
+        <li class="key g1">Consortium G1, developed</li>
+        <li class="key g2">Second consortium, in progress</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="awards" data-mood="3">
+  <div class="in">
+    <h2>Achievements</h2>
+    <div class="stack" id="stack"></div>
+    <h3 class="sub">Certificates and memberships</h3>
+    <ul class="certs" id="certs"></ul>
+  </div>
+</section>
+
+<section class="band" id="gallery" data-mood="4">
+  <div class="in head"><h2>In the lab, in the field, on stage</h2>
+    <p class="turn"><button id="prev" aria-label="Previous photo">←</button><button id="next" aria-label="Next photo">→</button></p></div>
+  <div class="flow" id="flow" tabindex="0" aria-label="Photos of my work, scroll sideways"></div>
+</section>
+
+<section class="band" id="projects" data-mood="1">
+  <div class="in">
+    <h2>Research projects</h2>
+    <div class="years" aria-hidden="true"><span>2021</span><span>2022</span><span>2023</span><span>2024</span></div>
+    <div class="bars" id="bars"></div>
+    <h3 class="sub">Skills</h3>
+    <ul class="chips" id="skills"></ul>
+  </div>
+</section>
+
+<section class="band" id="experience" data-mood="2">
+  <div class="in two">
+    <div><h2>Experience</h2><p class="lead">Research first, with teaching and leadership alongside it.</p></div>
+    <ul class="jobs" id="jobs"></ul>
+  </div>
+</section>
+
+<section class="band about" id="about" data-mood="3">
+  <div class="in two">
+    <figure><img src="img/about.webp" alt="Muhammad Rehan Rashed in a beige jacket, black shirt and sunglasses" width="660" height="1245"></figure>
+    <div class="words">
+      <h2>From Skardu to the lab</h2>
+      <p>My hometown is Skardu, Gilgit-Baltistan. I studied at Public School and College Skardu, then at The University of Lahore.</p>
+      <p>I have tutored students for about ten years, and I still teach. Explaining a hard idea simply is part of the job for a scientist.</p>
+      <p>Away from the bench: Rubik's cubes, books, basketball, guitar and piano.</p>
+      <h3>Work with me on</h3>
+      <ul class="chips"><li>Research collaboration</li><li>Scientific software</li><li>Websites, including 3D</li><li>Teaching and talks</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="moments" data-mood="4">
+  <div class="in"><h2>Portraits and moments</h2><div class="wall" id="wall"></div></div>
+</section>
+
+<section class="band contact" id="contact" data-mood="1">
+  <div class="in">
+    <h2>Let's work on something together</h2>
+    <div class="ways">
+      <a class="glass" href="mailto:mrehanrashed767@gmail.com"><span>Email</span><b>mrehanrashed767<wbr>@gmail.com</b></a>
+      <a class="glass" href="https://wa.me/923454032327"><span>WhatsApp</span><b>0345 4032327</b></a>
+      <a class="glass" href="https://www.linkedin.com/in/m-rehan-rashed-316187287"><span>LinkedIn</span><b>M Rehan Rashed</b></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="in"><span>Muhammad Rehan Rashed</span><a href="#top">Back to top</a></div></footer>
+
+<dialog id="view" aria-label="Photo"><button id="shut" aria-label="Close photo">✕</button><img id="big" alt=""><p id="said"></p>
+  <p class="turn"><button id="back" aria-label="Previous photo">←</button><button id="fore" aria-label="Next photo">→</button></p></dialog>
+
+<script src="page.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}
+</script>
+<script type="module" src="scene.js"></script>
+</body>
+</html>
