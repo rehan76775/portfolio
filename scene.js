@@ -18,7 +18,7 @@ const rand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
 const phone = Math.min(screen.width, screen.height) < 820 && matchMedia('(pointer: coarse)').matches;
 
 // Safety net: if the last visit crashed while 3D was starting, use the light version for a day
-const KEY = 'scene-start';
+const KEY = 'scene-start-4';
 const mark = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} };
 let crashed = false;
 try { crashed = Date.now() - (+localStorage.getItem(KEY) || 0) < 864e5; } catch (e) {}
@@ -39,10 +39,13 @@ function start() {
   const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 80);
 
   // soft studio reflections make glass, DNA and microbes look glossy
-  const pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
-  scene.environmentIntensity = .75;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x1c5a62, .9));
+  if (!phone) {
+    const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
+    scene.environment = pm.fromScene(room, .04).texture;
+    scene.environmentIntensity = .75;
+    room.dispose(); pm.dispose();
+  }
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x1c5a62, phone ? 2.2 : .9));
   const sun = new THREE.DirectionalLight(0xfff2d8, 2.6);
   sun.position.set(-5, 8, 9);
   scene.add(sun);
@@ -93,11 +96,8 @@ function start() {
   });
   dish.add(colonies);
 
-  // ---------- Portrait with relief ----------
-  const GW = 45, GH = 69;
-  const relief = Uint8Array.from(atob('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'), c => c.charCodeAt(0));
-  const geo = new THREE.PlaneGeometry(1100 / PX, 1676 / PX, GW - 1, GH - 1);
-  for (let i = 0; i < GW * GH; i++) geo.attributes.position.setZ(i, relief[i] / 255 * .42);
+  // ---------- Portrait: kept perfectly flat, so the face never changes shape ----------
+  const geo = new THREE.PlaneGeometry(1100 / PX, 1676 / PX);
   const person = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, fog: false, alphaTest: .02 }));
   person.position.set(0, -22 / PX, -.2);
   person.renderOrder = 5;
@@ -176,8 +176,8 @@ function start() {
   add(cocci(AGAR), -8, 3.8, -6, 1.6); add(phage(MINT), 6.4, -5, 1, 1.1);
 
   // ---------- Camera path: x, y, z, turn ----------
-  const landscape = [[-1.95, 0, 9.4, 0], [-.85, 1.2, 4.7, -.1], [2.9, .5, 17, .13], [1.72, .95, .12, 0]];
-  const portrait = [[0, 1.55, 14.2, 0], [.0, .8, 6.6, -.04], [1.4, -.9, 23, .06], [1.72, .95, .12, 0]];
+  const landscape = [[-1.95, 0, 9.4, 0], [-.55, 1.2, 4.9, 0], [2.9, .5, 17, .13], [1.72, .95, .12, 0]];
+  const portrait = [[0, 1.55, 14.2, 0], [.05, .8, 6.8, 0], [1.4, -.9, 23, .06], [1.72, .95, .12, 0]];
   let path = landscape;
   const at = new THREE.Vector4(), goal = new THREE.Vector4();
   function along(p) {

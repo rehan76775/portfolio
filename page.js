@@ -7,7 +7,8 @@
   // ---------- Photos: file, width, height, caption. Best work photos first ----------
   const work = [
     ['expo', 1200, 1600, 'Presenting Green Gas Consortia-G1, my project on faster biogas production'],
-    ['cheque', 1180, 1360, 'Winner of the M. A. Raoof Innovative Startup Expo, 19 December 2024'],
+    ['stage', 1600, 900, 'On stage with the winner\'s cheque, M. A. Raoof Innovative Startup Expo, 19 December 2024'],
+    ['conference', 1600, 1200, 'Receiving my organizing member certificate at the Global Health Conference 2024'],
     ['award', 1280, 960, 'A proud moment after presenting my household biogas plant design'],
     ['explain', 960, 1280, 'Explaining how the plant was monitored and sampled'],
     ['field', 1200, 1600, 'Taking field measurements with a teammate'],
@@ -25,6 +26,7 @@
     ['shirt', 1169, 1600, 'Shirt-and-tie portrait'],
     ['event', 896, 1195, 'At a formal event'],
     ['suit', 1015, 1460, 'Three-piece suit, outdoors'],
+    ['guests', 1080, 728, 'With colleagues and guests on campus'],
     ['corridor', 970, 1480, 'A short break in the corridor'],
     ['shawl', 1240, 1456, 'Winter evening, blazer and shawl'],
     ['cap', 476, 901, 'Traditional cap and waistcoat'],
@@ -37,7 +39,7 @@
 
   // ---------- Achievements ----------
   const wins = [
-    ['Winner, Innovative Startup Expo', 'M. A. Raoof Innovative Startup Expo 2024, Faculty of Sciences, The University of Lahore. Awarded on 19 December 2024.', 'cheque'],
+    ['Winner, Innovative Startup Expo', 'M. A. Raoof Innovative Startup Expo 2024, Faculty of Sciences, The University of Lahore. Awarded on 19 December 2024.', 'stage-card'],
     ['Bronze Medal', 'BS Microbiology and Biotechnology, The University of Lahore.', 'formal'],
     ['Green Gas Consortia-G1', 'A microbial consortium I developed for the first two stages of biogas production, hydrolysis and acidogenesis.', 'expo'],
     ['Thesis on household biogas', 'Chemical and microbial analysis of the university biogas plant, and a design for household plants.', 'explain'],
@@ -51,8 +53,8 @@
     ['Current Tech in Bioinformatics', '1st National Hands-on Training Workshop, 2021'],
     ['Bioinformatics Training I', 'For wet lab life scientists'],
     ['AOAC International', 'Member'],
-    ['GHC 2024', 'Organizer'],
-    ['GHC 2024', "Participant, with Queen's University Belfast"],
+    ['Global Health Conference 2024', 'Organizing member, 13 to 15 November 2024'],
+    ['Global Health Conference 2024', "Participant. Held with Queen's University Belfast"],
     ['MH Qazi Bio-Innovative Exhibition', '2024'],
     ['Innovation Olympiad 3.0', 'Event management team, 2023'],
     ['Idea Development Expo', '2023'],
@@ -121,6 +123,40 @@
   const sky = el('sky'), ink = sky.getContext('2d');
   const now3 = MOODS[0].map(c => [...c]);
   let goal = MOODS[0], painted = 0;
+
+  // Drifting molecules and a flowing DNA strand, drawn as thin lines on one small canvas
+  const net = el('net'), pen = net.getContext('2d');
+  let NW = 0, NH = 0, drawn = 0;
+  const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(41);
+  const hex = Array.from({ length: 11 }, () => ({ x: rnd(), y: rnd(), r: 13 + rnd() * 20, v: .004 + rnd() * .008, w: rnd() * 6, t: rnd() > .45, c: rnd() }));
+  const fit = () => { NW = net.width = Math.min(innerWidth, 1400); NH = net.height = Math.round(NW * innerHeight / innerWidth); };
+  function molecules(ms) {
+    if (ms - drawn < 40 || document.hidden) return;          // about 25 frames a second is enough
+    drawn = ms;
+    const t = ms / 1000, tint = c => c < .34 ? '169,227,213' : c < .67 ? '255,140,160' : '240,217,160';
+    pen.clearRect(0, 0, NW, NH); pen.lineWidth = 1.4;
+    // DNA strand across the screen
+    const n = Math.ceil(NW / 22) + 6, amp = Math.min(70, NW * .13);
+    for (let i = 0; i < n; i++) {
+      const x = i * 22 - 40, mid = NH * .62 - x * .32 + Math.sin(t * .25) * 24, a = i * .42 + t * .55;
+      const y1 = mid + Math.sin(a) * amp, y2 = mid - Math.sin(a) * amp, d = Math.cos(a);
+      pen.strokeStyle = 'rgba(255,255,255,.1)'; pen.beginPath(); pen.moveTo(x, y1); pen.lineTo(x, y2); pen.stroke();
+      pen.fillStyle = `rgba(169,227,213,${.3 + d * .16})`; pen.beginPath(); pen.arc(x, y1, 3.4 + d * 1.2, 0, 7); pen.fill();
+      pen.fillStyle = `rgba(255,120,145,${.3 - d * .16})`; pen.beginPath(); pen.arc(x, y2, 3.4 - d * 1.2, 0, 7); pen.fill();
+    }
+    // Ring molecules floating upwards
+    hex.forEach(h => {
+      const y = (1.15 - ((h.y + t * h.v) % 1.3)) * NH, x = h.x * NW + Math.sin(t * .3 + h.w) * 18, a = h.w + t * .12;
+      const at = k => [x + Math.cos(a + k * Math.PI / 3) * h.r, y + Math.sin(a + k * Math.PI / 3) * h.r];
+      pen.strokeStyle = `rgba(${tint(h.c)},.3)`; pen.fillStyle = `rgba(${tint(h.c)},.42)`;
+      pen.beginPath(); for (let k = 0; k < 6; k++) pen.lineTo(...at(k)); pen.closePath(); pen.stroke();
+      for (let k = 0; k < 6; k += h.t ? 2 : 3) {
+        const [px, py] = at(k), ex = px + (px - x) * .75, ey = py + (py - y) * .75;
+        pen.beginPath(); pen.moveTo(px, py); pen.lineTo(ex, ey); pen.stroke();
+        pen.beginPath(); pen.arc(ex, ey, 3, 0, 7); pen.fill();
+      }
+    });
+  }
   function paint(ms) {
     if (ms - painted > 55 && !document.hidden) {
       painted = ms;
@@ -134,6 +170,7 @@
         ink.fillStyle = g; ink.fillRect(0, 0, W, H);
       });
     }
+    molecules(ms);
     if (!calm) requestAnimationFrame(paint);
   }
 
@@ -172,6 +209,8 @@
   let due = false;
   const tick = () => { if (!due) { due = true; requestAnimationFrame(() => { due = false; move(); }); } };
   addEventListener('scroll', tick, { passive: true });
-  addEventListener('resize', () => { tick(); tilt(); });
-  move(); tilt(); paint(1000);
+  let wide = 0;
+  const refit = () => { if (innerWidth !== wide) { wide = innerWidth; fit(); } };      // ignores the phone's address bar
+  addEventListener('resize', () => { refit(); tick(); tilt(); });
+  refit(); move(); tilt(); paint(1000);
 }
