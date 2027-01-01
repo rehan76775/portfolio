@@ -130,20 +130,37 @@
   const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(41);
   const hex = Array.from({ length: 11 }, () => ({ x: rnd(), y: rnd(), r: 13 + rnd() * 20, v: .004 + rnd() * .008, w: rnd() * 6, t: rnd() > .45, c: rnd() }));
   const fit = () => { NW = net.width = Math.min(innerWidth, 1400); NH = net.height = Math.round(NW * innerHeight / innerWidth); };
+  // One shaded ball per colour, drawn once: two strands, then the base pairs
+  const BEADS = [['#e2fff7', '#6fd6c0', '#0d4f4c'], ['#ffdfe4', '#ff6c84', '#611233'], ['#fff6d8', '#f2c76e', '#754512'], ['#d8f4ff', '#4fb4dc', '#0c3854'], ['#ffe6d8', '#ff9a72', '#6e2a17'], ['#efe8ff', '#ab94f0', '#35246b']];
+  const beads = BEADS.map(([hi, main, low]) => {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const p = c.getContext('2d'), g = p.createRadialGradient(11, 10, 1, 16, 16, 15.5);
+    g.addColorStop(0, hi); g.addColorStop(.42, main); g.addColorStop(1, low);
+    p.fillStyle = g; p.beginPath(); p.arc(16, 16, 15.5, 0, 7); p.fill();
+    return c;
+  });
   function molecules(ms) {
     if (ms - drawn < 40 || document.hidden) return;          // about 25 frames a second is enough
     drawn = ms;
     const t = ms / 1000, tint = c => c < .34 ? '169,227,213' : c < .67 ? '255,140,160' : '240,217,160';
     pen.clearRect(0, 0, NW, NH); pen.lineWidth = 1.4;
-    // DNA strand across the screen
-    const n = Math.ceil(NW / 22) + 6, amp = Math.min(70, NW * .13);
+    // DNA molecule across the screen: shaded balls and sticks, far side first
+    const gap = 17, n = Math.ceil(NW / gap) + 8, amp = Math.min(84, NW * .17), parts = [];
     for (let i = 0; i < n; i++) {
-      const x = i * 22 - 40, mid = NH * .62 - x * .32 + Math.sin(t * .25) * 24, a = i * .42 + t * .55;
-      const y1 = mid + Math.sin(a) * amp, y2 = mid - Math.sin(a) * amp, d = Math.cos(a);
-      pen.strokeStyle = 'rgba(255,255,255,.1)'; pen.beginPath(); pen.moveTo(x, y1); pen.lineTo(x, y2); pen.stroke();
-      pen.fillStyle = `rgba(169,227,213,${.3 + d * .16})`; pen.beginPath(); pen.arc(x, y1, 3.4 + d * 1.2, 0, 7); pen.fill();
-      pen.fillStyle = `rgba(255,120,145,${.3 - d * .16})`; pen.beginPath(); pen.arc(x, y2, 3.4 - d * 1.2, 0, 7); pen.fill();
+      const x = i * gap - 50, mid = NH * .62 - x * .32 + Math.sin(t * .25) * 24, a = i * .36 + t * .55, pair = i * 7 % 3 ? 2 : 4;
+      const on = (b, k) => { const h = Math.sin(b) * k; return [x + h * .3 * amp, mid + h * amp, Math.cos(b) * k]; };   // leaned to sit square on the strand
+      const A = on(a, 1), B = on(a + 2.5, 1), mix = k => A.map((v, j) => v + (B[j] - v) * k);
+      parts.push([(A[2] + B[2]) / 2 - .05, A, B]);
+      [[A, 6.5, 0], [mix(.27), 4, pair], [mix(.42), 4, pair], [mix(.58), 4, pair + 1], [mix(.73), 4, pair + 1], [B, 6.5, 1]].forEach(([p, r, c]) => parts.push([p[2], p, null, r, c]));
+      if (i) { const o = parts.old; parts.push([(A[2] + o[0][2]) / 2 - .05, A, o[0], 3, 0], [(B[2] + o[1][2]) / 2 - .05, B, o[1], 3, 1]); }
+      parts.old = [A, B];
     }
+    parts.sort((p, q) => p[0] - q[0]).forEach(([z, p, q, r, c]) => {
+      pen.globalAlpha = .34 + z * .2;
+      if (q) { pen.lineWidth = r || 1.6; pen.strokeStyle = r ? BEADS[c][1] : '#d8efe8'; pen.beginPath(); pen.moveTo(p[0], p[1]); pen.lineTo(q[0], q[1]); pen.stroke(); }
+      else { const k = r * (1 + z * .28); pen.drawImage(beads[c], p[0] - k, p[1] - k, k * 2, k * 2); }
+    });
+    pen.globalAlpha = 1; pen.lineWidth = 1.4;
     // Ring molecules floating upwards
     hex.forEach(h => {
       const y = (1.15 - ((h.y + t * h.v) % 1.3)) * NH, x = h.x * NW + Math.sin(t * .3 + h.w) * 18, a = h.w + t * .12;

@@ -18,7 +18,7 @@ const rand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77);
 const phone = Math.min(screen.width, screen.height) < 820 && matchMedia('(pointer: coarse)').matches;
 
 // Safety net: if the last visit crashed while 3D was starting, use the light version for a day
-const KEY = 'scene-start-4';
+const KEY = 'scene-start-5';
 const mark = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} };
 let crashed = false;
 try { crashed = Date.now() - (+localStorage.getItem(KEY) || 0) < 864e5; } catch (e) {}
@@ -27,15 +27,20 @@ let renderer = null;
 if (!crashed) {
   mark(Date.now());
   addEventListener('pagehide', () => mark(0));
+  // Leaving for another app is not a crash (Android closes pages without 'pagehide')
+  document.addEventListener('visibilitychange', () => { if (document.hidden) mark(0); });
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: phone ? 'low-power' : 'default' }); }
   catch (e) { mark(0); }           // no WebGL: the still photo stays
 }
 
-if (renderer) start();
+if (renderer) start(); else flat();
+
+// No 3D on this device: the still photo plays its own opening at once
+function flat() { document.documentElement.classList.add('flat'); }
 
 function start() {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(TEAL, 14, 36);
+  scene.fog = new THREE.Fog(TEAL, 19, 48);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 80);
 
   // soft studio reflections make glass, DNA and microbes look glossy
@@ -123,26 +128,68 @@ function start() {
   // ---------- DNA ----------
   const dna = new THREE.Group(), spin = new THREE.Group();
   dna.add(spin); scene.add(dna);
-  const N = 64, R = 1.5, STEP = .5, TURN = .42;
-  const point = (i, side) => {
-    const a = i * TURN + side * Math.PI * .78;
-    return new THREE.Vector3(Math.cos(a) * R, (i - N / 2) * STEP, Math.sin(a) * R);
-  };
-  [MINT, PINK].forEach((color, side) => {
-    const curve = new THREE.CatmullRomCurve3(Array.from({ length: N }, (_, i) => point(i, side)));
-    spin.add(new THREE.Mesh(new THREE.TubeGeometry(curve, N * (phone ? 3 : 5), .17, phone ? 8 : 10), mat(color)));
-  });
-  const rung = new THREE.InstancedMesh(new THREE.CylinderGeometry(.085, .085, 1, 8), mat(0xffffff), N * 2);
-  const up = new THREE.Vector3(0, 1, 0), pairs = [[0xf0d9a0, 0x58b3c4], [0xff8ea0, 0xe9fff8]];
+  // Ball-and-stick model: phosphates and sugars outside, paired base rings inside, hydrogen bonds between them.
+  // All atoms are one instanced mesh and all bonds another, so it stays two draw calls.
+  const N = 64, R = 1.5, STEP = .5, TURN = .42, GAP = Math.PI * .78;
+  const atoms = [], bonds = [], V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const atom = (p, r, c) => { atoms.push([p, r, c]); return p; };
+  const bond = (p, q, r, c) => bonds.push([p, q, r, c]);
+  const ring = (n, r, turn) => Array.from({ length: n }, (_, k) => [Math.cos(turn + k * 2 * Math.PI / n) * r, Math.sin(turn + k * 2 * Math.PI / n) * r]);
+  const HEX = ring(6, .27, Math.PI / 6), PENT = ring(5, .23, Math.PI);
+  const PAIRS = [[0xffcf6b, 0x4fc3e8, 2], [0xff8f6b, 0xb9a2ff, 3]];   // A-T has two hydrogen bonds, G-C three
+  const STRAND = [MINT, PINK], sugars = [[], []];
   for (let i = 0; i < N; i++) {
-    const a = point(i, 0), b = point(i, 1), mid = a.clone().lerp(b, .5), pair = pairs[(i * 7 + (i >> 2)) % 2];
-    [[a, mid], [mid, b]].forEach(([p, q], k) => {
-      const dir = q.clone().sub(p), len = dir.length();
-      rung.setMatrixAt(i * 2 + k, M.compose(p.clone().lerp(q, .5), Q.setFromUnitVectors(up, dir.normalize()), new THREE.Vector3(1, len, 1)));
-      rung.setColorAt(i * 2 + k, C.set(pair[k]));
-    });
+    const a = i * TURN, y = (i - N / 2) * STEP;
+    const ends = [0, 1].map(k => V(Math.cos(a + k * GAP) * R, y, Math.sin(a + k * GAP) * R));
+    ends.forEach((p, k) => sugars[k].push(atom(p, .15, STRAND[k])));
+    const kind = PAIRS[(i * 7 + (i >> 2)) % 2], flip = (i * 5 + (i >> 1)) % 2;
+    const from = ends[flip], along = ends[1 - flip].clone().sub(from), L = along.length();
+    along.normalize();
+    const side = V(-along.z, 0, along.x);
+    // u runs across the ladder, v sideways; a small twist makes each pair look like a propeller
+    const at3 = (u, v) => from.clone().addScaledVector(along, u).addScaledVector(side, v).setY(y + v * (u < L / 2 ? .3 : -.3));
+    const loop = (pts, u, c) => {
+      const ps = pts.map(([x, v]) => atom(at3(u + x, v), .088, c));
+      ps.forEach((p, k) => bond(p, ps[(k + 1) % ps.length], .036, c));
+      return ps;
+    };
+    const five = loop(PENT, .74, kind[0]); loop(HEX, 1.16, kind[0]);
+    const six = loop(HEX.map(([x, v]) => [-x, v]), L - .9, kind[1]);
+    bond(from, five[0], .05, 0xffffff); bond(ends[1 - flip], six[0].clone().lerp(six[5], .5), .05, 0xffffff);
+    for (let h = 0; h < kind[2]; h++) atom(at3((1.39 + L - 1.13) / 2, (h - (kind[2] - 1) / 2) * .17), .035, 0xffffff);
   }
-  spin.add(rung);
+  sugars.forEach((row, k) => row.slice(1).forEach((q, i) => {
+    const mid = row[i].clone().lerp(q, .5), out = V(mid.x, 0, mid.z).normalize();
+    const P = atom(mid.addScaledVector(out, .2), .2, AGAR);
+    bond(row[i], P, .075, STRAND[k]); bond(P, q, .075, STRAND[k]);
+    [-1, 1].forEach(d => bond(P, atom(P.clone().addScaledVector(out, .24).setY(P.y + d * .17), .09, 0xff7d8c), .035, 0xffffff));
+  }));
+  // Soft light on the edges, and a glow that travels along the molecule
+  const pulse = { value: 0 };
+  const glow = o => {
+    const m = mat(0xffffff, o);
+    m.onBeforeCompile = sh => {
+      sh.uniforms.pulse = pulse;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvUp = instanceMatrix[3].y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp; uniform float pulse;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          float edge = pow(1. - abs(dot(normalize(vViewPosition), normal)), 2.5);
+          float wave = pow(.5 + .5 * sin(vUp * .55 - pulse), 8.);
+          totalEmissiveRadiance += diffuseColor.rgb * (edge * .7 + wave * .6 + .1);`);
+    };
+    return m;
+  };
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, phone ? 10 : 18, phone ? 7 : 12), glow({ roughness: .22 }), atoms.length);
+  atoms.forEach(([p, r, c], i) => { balls.setMatrixAt(i, M.compose(p, Q.identity(), V(r, r, r))); balls.setColorAt(i, C.set(c)); });
+  const sticks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, phone ? 6 : 10, 1, true), glow({}), bonds.length);
+  const up = V(0, 1, 0);
+  bonds.forEach(([p, q, r, c], i) => {
+    const dir = q.clone().sub(p), len = dir.length();
+    sticks.setMatrixAt(i, M.compose(p.clone().lerp(q, .5), Q.setFromUnitVectors(up, dir.normalize()), V(r, len, r)));
+    sticks.setColorAt(i, C.set(c));
+  });
+  spin.add(balls, sticks);
   dna.position.set(-1.2, 0, -5.5);
   dna.rotation.z = -.62;
 
@@ -207,7 +254,7 @@ function start() {
     if (calm) draw(0);
   }
 
-  let progress = 0, born = 0, visible = true, running = false;
+  let progress = 0, opened = 0, last = 0, far = 24, visible = true, running = false;
   const readScroll = () => { const r = story.getBoundingClientRect(); progress = clamp(-r.top / (r.height - innerHeight)); };
 
   function captions(s) {
@@ -218,22 +265,26 @@ function start() {
     hint.style.opacity = clamp(1 - s * 5);
   }
 
+  // Phones set to "remove animations" get a gentle opening: a fade and one slow turn of the DNA, then rest
+  const CALM = 6000;
   function draw(ms) {
-    const t = ms / 1000;
+    const t = calm ? 4 * (1 - Math.pow(1 - clamp(opened / CALM), 3)) : ms / 1000;
     const s = along(calm ? 0 : progress);
     if (!calm) captions(s);
     // arrival: he starts far away and comes forward
-    const arrive = calm ? 1 : 1 - Math.pow(1 - clamp((ms - born) / 2400), 4);
-    at.lerp(goal, calm || !born ? 1 : .14);
+    const arrive = calm ? 1 : 1 - Math.pow(1 - clamp(opened / 2600), 4);
+    at.lerp(goal, calm ? 1 : .14);
     mouse.x += (mouse.tx - mouse.x) * .06; mouse.y += (mouse.ty - mouse.y) * .06;
     const free = clamp(at.z / 6);                    // no mouse sway during the dive
-    camera.position.set(at.x + mouse.x * 1.1 * free, at.y - mouse.y * .7 * free, at.z + (1 - arrive) * 24);
+    camera.position.set(at.x + mouse.x * 1.1 * free, at.y - mouse.y * .7 * free, at.z + (1 - arrive) * far);
     camera.rotation.set(-mouse.y * .05 * free, mouse.x * .07 * free + at.w, 0);
-    spin.rotation.y = t * .3 + s * 1.6;
+    scene.fog.near = 19 + (1 - arrive) * far; scene.fog.far = 48 + (1 - arrive) * far;      // the haze stays behind him on the way in
+    spin.rotation.y = t * .3 + s * 1.6 - (1 - arrive) * 5;
+    pulse.value = t * 1.5;
     agar.material.uniforms.t.value = t;
     orbits.forEach(o => { o.turn.rotation.z = t * o.speed; o.turn.parent.visible = s < 2.5; });
     dust.rotation.y = t * .02; dust.visible = s < 2.6;
-    canvas.style.opacity = s > 2.78 ? 1 - clamp((s - 2.78) / .2) : '';
+    canvas.style.opacity = calm ? ease(clamp(opened / 1400)) : s > 2.78 ? 1 - clamp((s - 2.78) / .2) : '';
     dish.rotation.y = mouse.x * .22 * free + (calm ? 0 : Math.sin(t * .5) * .035 * free);
     life.forEach(({ obj, y, k, o }) => {
       obj.position.y = y + Math.sin(t * k + o) * .22; obj.rotation.x += .002 * k; obj.rotation.y += .004 * k;
@@ -244,11 +295,15 @@ function start() {
   }
 
   function loop(ms) {
-    if (!visible || document.hidden) { running = false; return; }
-    if (!born) { draw(ms); born = ms; } else draw(ms);
+    if (!visible || document.hidden) { running = false; last = 0; return; }
+    // The opening counts only time that was really shown: a slow frame slows it down, never skips it
+    if (last) opened += Math.min(ms - last, 50);
+    last = ms;
+    draw(ms);
+    if (calm && opened >= CALM) { running = false; last = 0; return; }
     requestAnimationFrame(loop);
   }
-  const wake = () => { if (!calm && !running && visible) { running = true; requestAnimationFrame(loop); } };
+  const wake = () => { if (!running && visible && !(calm && opened >= CALM)) { running = true; requestAnimationFrame(loop); } };
 
   // Load the photo, then swap the still picture for the live scene
   fetch(phone ? 'img/hero-phone.webp' : 'img/hero.webp').then(r => r.blob()).then(b => {
@@ -258,14 +313,23 @@ function start() {
       person.material.map = tex; person.material.needsUpdate = true;
       URL.revokeObjectURL(url);
       size(); readScroll(); along(progress); at.copy(goal);
-      document.documentElement.classList.add('gl');
-      setTimeout(() => mark(0), 12000);            // still running after 12 s: all is well
-      canvas.addEventListener('webglcontextlost', () => { document.documentElement.classList.remove('gl'); visible = false; });
-      new ResizeObserver(size).observe(canvas);
-      addEventListener('scroll', readScroll, { passive: true });
-      new IntersectionObserver(es => { visible = es[0].isIntersecting; wake(); }).observe(story);
-      document.addEventListener('visibilitychange', wake);
-      wake();
+      // Android needs seconds to prepare the materials, so do it before the opening starts
+      renderer.compileAsync(scene, camera).catch(() => {}).then(() => {
+        draw(0);
+        const root = document.documentElement, photo = document.querySelector('.still');
+        if (+getComputedStyle(photo).opacity > .1) far = 7;      // photo already on screen: a shorter move
+        root.classList.add('gl');
+        setTimeout(() => mark(0), 12000);          // still running after 12 s: all is well
+        let lost = false, near = true;
+        const show = () => { visible = near && !lost; wake(); };
+        canvas.addEventListener('webglcontextlost', () => { lost = true; root.classList.remove('gl'); show(); });
+        canvas.addEventListener('webglcontextrestored', () => { lost = false; root.classList.add('gl'); show(); if (calm) draw(0); });
+        new ResizeObserver(size).observe(canvas);
+        addEventListener('scroll', readScroll, { passive: true });
+        new IntersectionObserver(es => { near = es[es.length - 1].isIntersecting; show(); }).observe(story);
+        document.addEventListener('visibilitychange', wake);
+        wake();
+      });
     });
-  }).catch(() => {});
+  }).catch(flat);
 }
